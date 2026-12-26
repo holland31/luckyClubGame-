@@ -497,8 +497,9 @@ const live=spend();if(live){D.hp[target]-=D.dmg;SFX.boom();V.flash.position.set(
 if(target===0){$('dBlack').style.opacity=1;await wait(1100);$('dBlack').style.opacity=0}else if(V.dealer){await slide(V.dealer,[0,-.6,-1.2],[-.45,0,0],180);await wait(700);await slide(V.dealer,[0,0,0],[0,0,0],500)}}else{SFX.click();dsay('Щёлк. Холостой.');await wait(700)}
 D.dmg=1;V.saw.visible=true;await slide(V.gun,[0,1.18,-.3],[0,0,0],500);if(w&&V.dealer)slide(V.dealer.userData.hands[1],[1.5,1.2,-2.3],null,400);await rack();await eject(live);draw();
 if(D.hp[target]<=0)return over(target);
-if(!(self&&!live)){const o=1-w;if(D.cuff[o]===2){D.cuff[o]=1;D.turns+=2;dsay('Соперник в наручниках пропускает ход.');await wait(900)}else{D.cuff[o]=0;D.turns++;D.turn=o}}
-if(Math.floor(D.turns/2)+1>D.round)await newRound();if(!D.shells.length)await reloadGun();D.busy=false;draw();if(D.turn===1)ai();else dsay('Твой ход.')}
+if(!(self&&!live)){const pass=async()=>{D.turns++;D.turn=1-D.turn;if(Math.floor(D.turns/2)+1>D.round)await newRound()};await pass();
+if(D.cuff[D.turn]===2){D.cuff[D.turn]=1;dsay((D.turn?'Дилер':'Ты')+' в наручниках: ход пропущен.');await wait(1100);await pass()}else D.cuff[D.turn]=0}
+if(!D.shells.length)await reloadGun();D.busy=false;draw();if(D.turn===1)ai();else dsay('Твой ход.')}
 async function over(loser){D.busy=true;if(loser===0){dsay('Ты проиграл. Ставка '+fmt(D.bet)+' ₽ сгорела.');D.bet=0;$('dBlack').style.opacity=.75;$('dMenu').classList.remove('hidden');return}
 const bet=D.bet;D.bet=0;payout(bet,2);celebrate(bet*2,$('duel'));dsay('Победа! +'+fmt(bet*2)+' ₽');$('dMenu').classList.remove('hidden')}
 async function ai(){await wait(1100);while(D.turn===1){const inv=D.items[1],k=D.known[1],p=D.shells.filter(Boolean).length/D.shells.length;if(p===1||p===0)k[0]=p===1;const has=t=>inv.indexOf(t);let i=-1;
@@ -507,7 +508,7 @@ if(i<0)break;const g=D;await useItem(1,i);if(g!==D||D.turn!==1||!D.bet)return;D.
 if(D.turn!==1||!D.bet)return;const k=D.known[1][0],p=D.shells.filter(Boolean).length/D.shells.length;shoot(k===false||(k===undefined&&p<.5)?1:0)}
 function openMenu(){$('dName').textContent='';D=null;$('dBlack').style.opacity=0;$('dMenu').classList.remove('hidden');$('dAim').classList.add('hidden');$('dList').innerHTML='';dsay('Садись за стол.')}
 $('duelStart').onclick=()=>{if(!has3())return toast('Для 3D нужен интернет. Обнови страницу.');buildDuel();$('duel').classList.remove('hidden');openMenu();V.w=0;requestAnimationFrame(frame)};
-DEALERS.forEach((n,who)=>{const b=document.createElement('button');b.textContent='▶ Начать партию';b.onclick=()=>{const bet=takeBet('duelBet');if(!bet)return;D={bet,who,round:1,max:5,hp:[5,5],items:[[],[]],shells:[],known:[[],[]],turn:Math.random()<.5?1:0,turns:0,dmg:1,cuff:[0,0],busy:true};$('dMenu').classList.add('hidden');$('dBlack').style.opacity=0;V.tweens=[];V.glow.color.set('#ff6a4d');if(V.dealer)V.sc.remove(V.dealer);V.dealer=dealerModel(who);V.sc.add(V.dealer);clear(V.shells);V.gun.position.set(0,1.18,-.3);V.gun.rotation.set(0,0,0);V.saw.visible=true;const g=D;reloadGun().then(()=>{if(D===g&&D.turn===1)ai()})};$('dWho').appendChild(b)});
+DEALERS.forEach((n,who)=>{const b=document.createElement('button');b.textContent='▶ Начать партию';b.onclick=()=>{const bet=takeBet('duelBet');if(!bet)return;D={bet,who,round:1,max:5,hp:[5,5],items:[[],[]],shells:[],known:[[],[]],turn:Math.random()<.5?1:0,turns:0,dmg:1,cuff:[0,0],busy:true};$('dMenu').classList.add('hidden');$('dBlack').style.opacity=0;V.tweens=[];V.glow.color.set('#ff6a4d');if(V.dealer)V.sc.remove(V.dealer);V.dealer=dealerModel(who);V.sc.add(V.dealer);clear(V.shells);V.gun.position.set(0,1.18,-.3);V.gun.rotation.set(0,0,0);V.saw.visible=true;const g=D;dsay('Жребий: первым ходит '+(g.turn?'дилер':'игрок (ты)')+'.');wait(1800).then(()=>D===g&&reloadGun()).then(()=>{if(D===g&&D.turn===1)ai()})};$('dWho').appendChild(b)});
 $('dExit').onclick=()=>{if(D&&D.bet&&!confirm('Выйти? Ставка сгорит.'))return;D=null;$('duel').classList.add('hidden')};
 $('shootDealer').onclick=()=>{if(D&&!D.busy&&D.turn===0)shoot(1)};$('shootSelf').onclick=()=>{if(D&&!D.busy&&D.turn===0)shoot(0)};
 
